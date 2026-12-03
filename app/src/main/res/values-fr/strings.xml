@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SnapAtlas</string>
+    <string name="app_subtitle">Vos photos GPS → vos favoris Google Maps</string>
+
+    <!-- Common -->
+    <string name="back">Retour</string>
+    <string name="today">Aujourd\'hui</string>
+    <string name="settings">Paramètres</string>
+    <string name="cancel">Annuler</string>
+    <string name="reset">Réinitialiser</string>
+    <string name="all">Tous</string>
+    <string name="later">Plus tard</string>
+    <string name="validate">Valider</string>
+    <string name="validate_day">Valider la journée</string>
+    <string name="resume_arrow">Reprendre →</string>
+
+    <!-- Calendar -->
+    <string name="perm_gallery_title">Autorisez l\'accès à votre galerie photo</string>
+    <string name="perm_location_title">Accès aux coordonnées GPS des photos requis</string>
+    <string name="perm_body">Nécessaire pour lire les photos de la journée choisie et extraire leurs coordonnées GPS EXIF.</string>
+    <string name="perm_allow">Autoriser l\'accès</string>
+    <string name="legend_title">Légende &amp; résumé du mois</string>
+    <string name="legend_processed">Traitée (%1$d)</string>
+    <string name="legend_in_progress">En cours (%1$d)</string>
+    <string name="legend_photos">Photos (%1$d j)</string>
+    <string name="calendar_hint">Touchez un jour du calendrier pour analyser ses photos GPS ou reprendre une sauvegarde.</string>
+    <string name="in_progress_section">Journées en cours (conservées en base)</string>
+    <string name="in_progress_summary">%1$d photo(s) • %2$d point(s) GPS (%3$d résolu(s)) • %4$d m</string>
+
+    <!-- Day Detail -->
+    <string name="status_processed">Traitée (points purgés)</string>
+    <string name="status_in_progress">En cours (conservée en base)</string>
+    <string name="status_unprocessed">Non traitée</string>
+    <string name="processed_banner_title">Journée déjà traitée et validée</string>
+    <string name="processed_banner_body">Les points GPS et lieux détaillés ont été supprimés de la base locale.</string>
+    <string name="processed_banner_body_count">Les points GPS et lieux détaillés ont été supprimés de la base locale (%1$d lieu(x) validé(s)).</string>
+    <string name="reanalyze_day">Réanalyser les photos de cette journée</string>
+    <string name="search_radius">Rayon de recherche</string>
+    <string name="analyze_day_btn">Analyser les photos du jour</string>
+    <string name="reanalyze_radius_btn">Relancer l\'analyse (%1$s)</string>
+    <string name="warnings_title">Avertissements</string>
+    <string name="metric_photos">Photos</string>
+    <string name="metric_gps_sub">%1$d GPS</string>
+    <string name="metric_gps_points">Points GPS</string>
+    <string name="metric_zones_sub">zones</string>
+    <string name="metric_gps_solved">GPS résolus</string>
+    <string name="metric_found_sub">trouvés</string>
+    <string name="metric_pois">POI trouvés</string>
+    <string name="metric_places_sub">lieux</string>
+    <string name="gps_detail_title">Détail des %1$d point(s) GPS</string>
+    <string name="gps_detail_all_solved">%1$d avec solution • tous résolus</string>
+    <string name="gps_detail_partial">%1$d avec solution • %2$d sans résultat</string>
+    <string name="gps_point_label">Point #%1$d (%2$d photo(s))</string>
+    <string name="gps_point_solved">✓ %1$d POI trouvé(s)</string>
+    <string name="gps_point_unsolved">✗ Aucun POI trouvé</string>
+    <string name="selected_count">Sélectionnés : %1$d / %2$d</string>
+    <string name="select_all">Tout cocher</string>
+    <string name="unselect_all">Tout décocher</string>
+    <string name="filter_pois_hint">Filtrer parmi les %1$d points d\'intérêt…</string>
+    <string name="category_selected_sub">%1$d / %2$d sélectionné(s) pour le rapport</string>
+    <string name="btn_google_maps">Google Maps</string>
+    <string name="btn_gps_pin">Pin GPS</string>
+    <string name="btn_report_count">Rapport (%1$d)</string>
+    <string name="dialog_validate_title">Valider cette journée ?</string>
+    <string name="dialog_validate_body">La journée sera marquée comme TRAITÉE (en vert sur le calendrier) et tous les points GPS et lieux détaillés seront supprimés de la base locale.\n\nCliquez sur Annuler pour conserver vos données plus tard.</string>
+    <string name="dialog_validate_confirm">Valider et purger</string>
+    <string name="dialog_validate_cancel">Annuler (garder en base)</string>
+    <string name="dialog_reset_title">Réinitialiser la journée ?</string>
+    <string name="dialog_reset_body">La journée repassera à l\'état Non traitée et ses données en base seront supprimées.</string>
+
+    <!-- Report -->
+    <string name="report_title">Rapport Google Maps</string>
+    <string name="report_progress_title">Ajout sur votre compte Google Maps</string>
+    <string name="report_progress_hint">Touchez « Ouvrir dans Google Maps » sur chaque lieu puis appuyez sur « Enregistrer » dans Google Maps. Cochez au fur et à mesure !</string>
+    <string name="report_export_title">Partager ou exporter ce rapport</string>
+    <string name="report_share_links">Liens</string>
+    <string name="report_empty">Aucun lieu sélectionné pour le rapport.</string>
+    <string name="open_in_google_maps">Ouvrir dans Google Maps</string>
+    <string name="dialog_close_day_title">Valider et clôturer la journée ?</string>
+    <string name="dialog_close_day_body">Vous avez coché %1$d / %2$d lieu(x) ajouté(s) sur Google Maps.\n\nEn validant, la journée passera en vert sur le calendrier et les points GPS / lieux détaillés seront supprimés de la base locale.</string>
+    <string name="dialog_close_day_confirm">Valider et supprimer</string>
+
+    <!-- Settings -->
+    <string name="settings_language">Langue</string>
+    <string name="settings_language_hint">Choisissez la langue de l\'application (10 langues disponibles).</string>
+    <string name="settings_geo_section">Recherche géographique</string>
+    <string name="settings_default_radius">Rayon par défaut</string>
+    <string name="settings_cluster_dist">Regroupement photos proches</string>
+    <string name="settings_disabled">Désactivé</string>
+    <string name="settings_cluster_hint">Fusionne les photos prises à moins de %1$d m pour accélérer la recherche.</string>
+    <string name="settings_provider_section">Source de données des lieux</string>
+    <string name="provider_osm_title">OpenStreetMap + Wikipédia (Gratuit)</string>
+    <string name="provider_osm_desc">Overpass + Nominatim + Wikipédia, aucune clé API requise</string>
+    <string name="provider_google_title">Google Places API</string>
+    <string name="provider_google_desc">Nécessite votre clé API Google Cloud Places (New)</string>
+    <string name="provider_hybrid_title">Hybride (OSM + Google Places)</string>
+    <string name="provider_hybrid_desc">Combine OpenStreetMap, Wikipédia et Google Places</string>
+    <string name="settings_google_key_label">Clé API Google Places (optionnelle)</string>
+    <string name="settings_google_key_hint">Activez « Places API (New) » dans Google Cloud Console. Sans clé valide, OpenStreetMap est utilisé gratuitement.</string>
+    <string name="settings_categories_section">Catégories optionnelles</string>
+    <string name="settings_food_title">🍽️ Restauration &amp; Hébergement</string>
+    <string name="settings_food_desc">Restaurants, cafés, hôtels, campings, commerces locaux</string>
+    <string name="settings_leisure_title">📍 Loisirs &amp; Tous les autres POI</string>
+    <string name="settings_leisure_desc">Afficher tous les autres points d\'intérêt nommés dans le rayon (zoos, gares, marchés, lieux Wikipédia…)</string>
+
+    <!-- Categories -->
+    <string name="cat_museum">Musées &amp; Culture</string>
+    <string name="cat_museum_short">Musées</string>
+    <string name="cat_heritage">Patrimoine &amp; Monuments</string>
+    <string name="cat_heritage_short">Patrimoine</string>
+    <string name="cat_hiking">Randonnée &amp; Nature</string>
+    <string name="cat_hiking_short">Randonnée</string>
+    <string name="cat_city">Villes &amp; Villages</string>
+    <string name="cat_city_short">Villes</string>
+    <string name="cat_food">Restauration &amp; Hébergement</string>
+    <string name="cat_food_short">Resto/Hôtel</string>
+    <string name="cat_leisure">Loisirs &amp; Autres POI</string>
+    <string name="cat_leisure_short">Autres POI</string>
+</resources>
