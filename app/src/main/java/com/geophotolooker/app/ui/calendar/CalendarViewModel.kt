@@ -1,10 +1,14 @@
 package com.geophotolooker.app.ui.calendar
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.geophotolooker.app.data.local.DayRecordEntity
 import com.geophotolooker.app.data.repository.DayAnalysisRepository
+import com.geophotolooker.app.service.AnalysisSessionManager
+import com.geophotolooker.app.service.BackgroundAnalysisState
+import com.geophotolooker.app.service.DayAnalysisService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,24 +23,40 @@ data class CalendarUiState(
     val recordsByDate: Map<LocalDate, DayRecordEntity> = emptyMap(),
     val inProgressDays: List<DayRecordEntity> = emptyList(),
     val photoCountsByDate: Map<LocalDate, Int> = emptyMap(),
-    val isScanningGalleryMonth: Boolean = false
+    val isScanningGalleryMonth: Boolean = false,
+    val backgroundState: BackgroundAnalysisState = BackgroundAnalysisState()
 )
 
 class CalendarViewModel(
-    private val repository: DayAnalysisRepository
+    private val repository: DayAnalysisRepository,
+    private val sessionManager: AnalysisSessionManager
 ) : ViewModel() {
 
     private val displayedMonth = MutableStateFlow(YearMonth.now())
     private val photoCountsByDate = MutableStateFlow<Map<LocalDate, Int>>(emptyMap())
     private val isScanningMonth = MutableStateFlow(false)
 
-    val uiState: StateFlow<CalendarUiState> = combine(
+    private val localFlow = combine(
         displayedMonth,
+        photoCountsByDate,
+        isScanningMonth,
+        sessionManager.state
+    ) { month, counts, scanning, bg ->
+        CalendarLocal(month, counts, scanning, bg)
+    }
+
+    private data class CalendarLocal(
+        val month: YearMonth,
+        val counts: Map<LocalDate, Int>,
+        val scanning: Boolean,
+        val bg: BackgroundAnalysisState
+    )
+
+    val uiState: StateFlow<CalendarUiState> = combine(
         repository.observeAllDayRecords(),
         repository.observeInProgressDays(),
-        photoCountsByDate,
-        isScanningMonth
-    ) { month, allRecords, inProgress, photoCounts, scanning ->
+        localFlow
+    ) { allRecords, inProgress, local ->
         val mapped = buildMap<LocalDate, DayRecordEntity> {
             allRecords.forEach { rec ->
                 runCatching { LocalDate.parse(rec.dateIso) }.getOrNull()?.let { d ->
@@ -45,11 +65,12 @@ class CalendarViewModel(
             }
         }
         CalendarUiState(
-            displayedMonth = month,
+            displayedMonth = local.month,
             recordsByDate = mapped,
             inProgressDays = inProgress,
-            photoCountsByDate = photoCounts,
-            isScanningGalleryMonth = scanning
+            photoCountsByDate = local.counts,
+            isScanningGalleryMonth = local.scanning,
+            backgroundState = local.bg
         )
     }.stateIn(
         scope = viewModelScope,
@@ -87,12 +108,35 @@ class CalendarViewModel(
         }
     }
 
+    fun startBatchForDisplayedMonth(context: Context) {
+        sessionManager.clearBatchStatus()
+        DayAnalysisService.startBatchUntreated(
+            context = context.applicationContext,
+            onlyMonth = displayedMonth.value
+        )
+    }
+
+    fun startBatchForAllGallery(context: Context) {
+        sessionManager.clearBatchStatus()
+        DayAnalysisService.startBatchUntreated(
+            context = context.applicationContext,
+            onlyMonth = null
+        )
+    }
+
+    fun cancelBackgroundAnalysis(context: Context) {
+        DayAnalysisService.cancel(context.applicationContext)
+    }
+
     companion object {
-        fun factory(repository: DayAnalysisRepository): ViewModelProvider.Factory =
+        fun factory(
+            repository: DayAnalysisRepository,
+            sessionManager: AnalysisSessionManager
+        ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                    return CalendarViewModel(repository) as T
+                    return CalendarViewModel(repository, sessionManager) as T
                 }
             }
     }

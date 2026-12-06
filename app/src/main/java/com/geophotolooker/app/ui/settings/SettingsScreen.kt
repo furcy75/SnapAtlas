@@ -127,9 +127,9 @@ fun SettingsScreen(
                         )
                     }
                     Slider(
-                        value = settings.defaultRadiusMeters.coerceIn(50, 5000).toFloat(),
-                        onValueChange = { viewModel.updateDefaultRadius((it / 50f).roundToInt() * 50) },
-                        valueRange = 50f..5000f
+                        value = settings.defaultRadiusMeters.coerceIn(25, 5000).toFloat(),
+                        onValueChange = { viewModel.updateDefaultRadius(((it / 25f).roundToInt() * 25).coerceAtLeast(25)) },
+                        valueRange = 25f..5000f
                     )
 
                     Spacer(Modifier.height(6.dp))

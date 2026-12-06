@@ -111,4 +111,28 @@
     <string name="cat_food_short">Eten/Hotel</string>
     <string name="cat_leisure">Vrije tijd &amp; Andere POI\'s</string>
     <string name="cat_leisure_short">Andere POI\'s</string>
+
+    <string name="notif_channel_progress_name">POI-analyse (bezig)</string>
+    <string name="notif_channel_progress_desc">Toont live voortgang tijdens achtergrondanalyse.</string>
+    <string name="notif_channel_done_name">POI-analyse (voltooid)</string>
+    <string name="notif_channel_done_desc">Meldt wanneer een daganalyse op de achtergrond klaar is.</string>
+    <string name="notif_analysis_title">SnapAtlas — Analyseren %1$s</string>
+    <string name="notif_analysis_running_init">Achtergrondanalyse starten…</string>
+    <string name="notif_analysis_done_title">SnapAtlas — Analyse voltooid (%1$s)</string>
+    <string name="notif_analysis_done_body">%1$d POI(\'s) gevonden • %2$d/%3$d GPS-punt(en) opgelost.</string>
+    <string name="notif_analysis_error">Fout tijdens analyse.</string>
+    <string name="bg_analysis_running_hint">Actief op de achtergrond — je kunt het scherm gerust uitschakelen.</string>
+    <string name="notif_batch_title">SnapAtlas — Automatische scan</string>
+    <string name="notif_batch_scanning">Zoeken naar onverwerkte dagen met foto\'s…</string>
+    <string name="notif_batch_day_progress">Dag %1$d/%2$d (%3$s)</string>
+    <string name="notif_batch_done_title">SnapAtlas — Batchscan voltooid</string>
+    <string name="notif_batch_done_body">%1$d dag(en) geanalyseerd • %2$d POI(\'s) klaar om te kiezen.</string>
+    <string name="notif_batch_none">Alle dagen met foto\'s zijn al geanalyseerd of afgerond.</string>
+    <string name="batch_card_title">Automatische achtergrondscan (dag voor dag)</string>
+    <string name="batch_card_desc">Analyseert alle onverwerkte dagen een voor een op de achtergrond zodat GPS-punten en POI\'s klaarstaan.</string>
+    <string name="batch_btn_month">Deze maand</string>
+    <string name="batch_btn_all">Hele galerij</string>
+    <string name="batch_cancelled_summary">Gestopt — %1$d dag(en) opgeslagen (%2$d POI\'s).</string>
+    <string name="view_by_gps_point">📍 Per GPS-punt</string>
+    <string name="view_by_category">🗂️ Per categorie</string>
 </resources>

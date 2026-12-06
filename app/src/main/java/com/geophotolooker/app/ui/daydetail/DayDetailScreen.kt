@@ -77,8 +77,12 @@ import com.geophotolooker.app.domain.model.PlaceCategory
 import com.geophotolooker.app.ui.theme.StatusColors
 import com.geophotolooker.app.ui.util.MapsAndShareHelper
 import com.geophotolooker.app.ui.util.PermissionHelper
+import com.geophotolooker.app.ui.util.PhotoThumbnail
 import com.geophotolooker.app.ui.util.shortTitleRes
 import com.geophotolooker.app.ui.util.titleRes
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -95,14 +99,16 @@ fun DayDetailScreen(
     var showValidateDialog by remember { mutableStateOf(false) }
     var showResetDialog by remember { mutableStateOf(false) }
     var showGpsPointsDetail by remember { mutableStateOf(false) }
+    var groupByGpsPoint by remember { mutableStateOf(true) }
     var searchQuery by remember { mutableStateOf("") }
     val collapsedCategories = remember { mutableStateMapOf<PlaceCategory, Boolean>() }
+    val collapsedGpsPoints = remember { mutableStateMapOf<Int, Boolean>() }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) {
         if (PermissionHelper.hasGalleryReadPermission(context)) {
-            viewModel.analyzeDay()
+            viewModel.startBackgroundAnalysis(context)
         }
     }
 
@@ -204,7 +210,7 @@ fun DayDetailScreen(
                         validatedPlacesCount = state.record?.validatedPlacesCount ?: 0,
                         onReanalyze = {
                             if (PermissionHelper.hasGalleryReadPermission(context)) {
-                                viewModel.analyzeDay()
+                                viewModel.startBackgroundAnalysis(context)
                             } else {
                                 permissionLauncher.launch(PermissionHelper.requiredGalleryPermissions())
                             }
@@ -216,12 +222,12 @@ fun DayDetailScreen(
             item {
                 RadiusAndAnalyzeCard(
                     radiusMeters = state.radiusMeters,
-                    isAnalyzing = state.isAnalyzing,
+                    isAnalyzing = state.isAnalyzing || state.isAnotherDayAnalyzing,
                     hasExistingAnalysis = state.status == DayStatus.IN_PROGRESS,
                     onRadiusChange = viewModel::setRadiusMeters,
                     onAnalyzeClick = {
                         if (PermissionHelper.hasGalleryReadPermission(context)) {
-                            viewModel.analyzeDay()
+                            viewModel.startBackgroundAnalysis(context)
                         } else {
                             permissionLauncher.launch(PermissionHelper.requiredGalleryPermissions())
                         }
@@ -243,11 +249,21 @@ fun DayDetailScreen(
                                 .padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = prog.message,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = prog.message,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = { viewModel.cancelBackgroundAnalysis(context) }) {
+                                    Text(stringResource(R.string.cancel))
+                                }
+                            }
                             if (prog.total > 0) {
                                 LinearProgressIndicator(
                                     progress = { (prog.current.toFloat() / prog.total.toFloat()).coerceIn(0f, 1f) },
@@ -256,6 +272,11 @@ fun DayDetailScreen(
                             } else {
                                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                             }
+                            Text(
+                                text = stringResource(R.string.bg_analysis_running_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
                         }
                     }
                 }
@@ -386,25 +407,95 @@ fun DayDetailScreen(
                             selectedCategory = state.selectedCategoryFilter,
                             onSelectCategory = viewModel::setCategoryFilter
                         )
+                        if (state.gpsPoints.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                FilterChip(
+                                    selected = groupByGpsPoint,
+                                    onClick = { groupByGpsPoint = true },
+                                    label = { Text(stringResource(R.string.view_by_gps_point)) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                FilterChip(
+                                    selected = !groupByGpsPoint,
+                                    onClick = { groupByGpsPoint = false },
+                                    label = { Text(stringResource(R.string.view_by_category)) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
                     }
                 }
 
-                groupedByCategory.forEach { (category, categoryPlaces) ->
-                    val isCollapsed = collapsedCategories[category] == true
-                    item(key = "header_${category.name}") {
-                        CategorySectionHeader(
-                            category = category,
-                            places = categoryPlaces,
-                            isCollapsed = isCollapsed,
-                            onToggleExpand = { collapsedCategories[category] = !isCollapsed },
-                            onToggleSelectAll = { selectAll ->
-                                viewModel.toggleCategorySelected(category, selectAll)
+                val hasLinkedPoints = state.gpsPoints.isNotEmpty() &&
+                    state.places.any { it.gpsPointIndex > 0 }
+
+                if (groupByGpsPoint && hasLinkedPoints) {
+                    val placesByPoint = filteredPlaces.groupBy { it.gpsPointIndex }
+                    state.gpsPoints.forEachIndexed { idx, pt ->
+                        val pointNum = idx + 1
+                        val ptPlaces = placesByPoint[pointNum]
+                            .orEmpty()
+                            .sortedWith(compareBy<PlaceEntity> { it.distanceMeters }.thenBy { it.name })
+                        val isCollapsed = collapsedGpsPoints[pointNum] == true
+
+                        item(key = "gps_section_$pointNum") {
+                            GpsPointClusterSectionHeader(
+                                pointNum = pointNum,
+                                point = pt,
+                                places = ptPlaces,
+                                isCollapsed = isCollapsed,
+                                onToggleExpand = { collapsedGpsPoints[pointNum] = !isCollapsed },
+                                onOpenPin = {
+                                    MapsAndShareHelper.openExactGpsCoordinates(
+                                        context,
+                                        pt.latitude,
+                                        pt.longitude,
+                                        "GPS #$pointNum"
+                                    )
+                                }
+                            )
+                        }
+
+                        if (!isCollapsed) {
+                            if (ptPlaces.isEmpty() && searchQuery.isBlank() && state.selectedCategoryFilter == null) {
+                                item(key = "gps_empty_$pointNum") {
+                                    Text(
+                                        text = stringResource(R.string.gps_point_unsolved),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = StatusColors.InProgressFg,
+                                        modifier = Modifier.padding(start = 12.dp, bottom = 4.dp)
+                                    )
+                                }
+                            } else {
+                                items(ptPlaces, key = { "pt_${pointNum}_${it.id}" }) { place ->
+                                    PlaceItemCard(
+                                        place = place,
+                                        onToggleSelected = { selected ->
+                                            viewModel.togglePlaceSelected(place.id, selected)
+                                        },
+                                        onOpenMaps = {
+                                            MapsAndShareHelper.openInGoogleMaps(context, place.googleMapsUrl)
+                                        },
+                                        onOpenExactPin = {
+                                            MapsAndShareHelper.openExactGpsCoordinates(
+                                                context,
+                                                place.latitude,
+                                                place.longitude,
+                                                place.name
+                                            )
+                                        }
+                                    )
+                                }
                             }
-                        )
+                        }
                     }
 
-                    if (!isCollapsed) {
-                        items(categoryPlaces, key = { it.id }) { place ->
+                    val unlinked = placesByPoint[0].orEmpty()
+                    if (unlinked.isNotEmpty()) {
+                        items(unlinked, key = { "pt_0_${it.id}" }) { place ->
                             PlaceItemCard(
                                 place = place,
                                 onToggleSelected = { selected ->
@@ -422,6 +513,43 @@ fun DayDetailScreen(
                                     )
                                 }
                             )
+                        }
+                    }
+                } else {
+                    groupedByCategory.forEach { (category, categoryPlaces) ->
+                        val isCollapsed = collapsedCategories[category] == true
+                        item(key = "header_${category.name}") {
+                            CategorySectionHeader(
+                                category = category,
+                                places = categoryPlaces,
+                                isCollapsed = isCollapsed,
+                                onToggleExpand = { collapsedCategories[category] = !isCollapsed },
+                                onToggleSelectAll = { selectAll ->
+                                    viewModel.toggleCategorySelected(category, selectAll)
+                                }
+                            )
+                        }
+
+                        if (!isCollapsed) {
+                            items(categoryPlaces, key = { it.id }) { place ->
+                                PlaceItemCard(
+                                    place = place,
+                                    onToggleSelected = { selected ->
+                                        viewModel.togglePlaceSelected(place.id, selected)
+                                    },
+                                    onOpenMaps = {
+                                        MapsAndShareHelper.openInGoogleMaps(context, place.googleMapsUrl)
+                                    },
+                                    onOpenExactPin = {
+                                        MapsAndShareHelper.openExactGpsCoordinates(
+                                            context,
+                                            place.latitude,
+                                            place.longitude,
+                                            place.name
+                                        )
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -551,7 +679,7 @@ private fun RadiusAndAnalyzeCard(
     onRadiusChange: (Int) -> Unit,
     onAnalyzeClick: () -> Unit
 ) {
-    val presets = listOf(50, 100, 250, 500, 1000, 2000)
+    val presets = listOf(25, 50, 100, 250, 500, 1000)
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -582,9 +710,9 @@ private fun RadiusAndAnalyzeCard(
             }
 
             Slider(
-                value = radiusMeters.coerceIn(50, 5000).toFloat(),
-                onValueChange = { onRadiusChange((it / 50f).roundToInt() * 50) },
-                valueRange = 50f..5000f,
+                value = radiusMeters.coerceIn(25, 5000).toFloat(),
+                onValueChange = { onRadiusChange(((it / 25f).roundToInt() * 25).coerceAtLeast(25)) },
+                valueRange = 25f..5000f,
                 enabled = !isAnalyzing
             )
 
@@ -842,6 +970,92 @@ private fun CategoryFilterRow(
                 selected = selectedCategory == cat,
                 onClick = { onSelectCategory(if (selectedCategory == cat) null else cat) },
                 label = { Text("${cat.emoji} ${stringResource(cat.shortTitleRes())} (${countsByCat[cat] ?: 0})") }
+            )
+        }
+    }
+}
+
+@Composable
+private fun GpsPointClusterSectionHeader(
+    pointNum: Int,
+    point: GpsPointEntity,
+    places: List<PlaceEntity>,
+    isCollapsed: Boolean,
+    onToggleExpand: () -> Unit,
+    onOpenPin: () -> Unit
+) {
+    val timeStr = remember(point.earliestTimestampMillis) {
+        runCatching {
+            val fmt = DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault())
+            Instant.ofEpochMilli(point.earliestTimestampMillis)
+                .atZone(ZoneId.systemDefault())
+                .format(fmt)
+        }.getOrNull()
+    }
+    val selectedInPoint = places.count { it.isSelectedForReport }
+
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (selectedInPoint > 0) {
+                StatusColors.ProcessedBg.copy(alpha = 0.65f)
+            } else {
+                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+            }
+        ),
+        border = BorderStroke(
+            1.dp,
+            if (selectedInPoint > 0) StatusColors.ProcessedFg.copy(alpha = 0.45f)
+            else MaterialTheme.colorScheme.outlineVariant
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onToggleExpand)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            PhotoThumbnail(uriString = point.samplePhotoUri, size = 60.dp)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = buildString {
+                        append(stringResource(R.string.gps_point_label, pointNum, point.photoCount))
+                        if (!timeStr.isNullOrBlank()) {
+                            append(" • ")
+                            append(timeStr)
+                        }
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                if (!point.localityLabel.isNullOrBlank()) {
+                    Text(
+                        text = point.localityLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.category_selected_sub, selectedInPoint, places.size),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (selectedInPoint > 0) StatusColors.ProcessedFg else MaterialTheme.colorScheme.primary
+                )
+            }
+            IconButton(onClick = onOpenPin) {
+                Icon(
+                    Icons.Default.MyLocation,
+                    contentDescription = stringResource(R.string.btn_gps_pin),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+            Icon(
+                imageVector = if (isCollapsed) Icons.Default.ExpandMore else Icons.Default.ExpandLess,
+                contentDescription = null
             )
         }
     }

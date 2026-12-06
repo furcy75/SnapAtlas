@@ -26,21 +26,27 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -64,6 +70,7 @@ import com.geophotolooker.app.R
 import com.geophotolooker.app.data.local.DayRecordEntity
 import com.geophotolooker.app.domain.DayReportGenerator
 import com.geophotolooker.app.domain.model.DayStatus
+import com.geophotolooker.app.service.BackgroundAnalysisState
 import com.geophotolooker.app.ui.theme.StatusColors
 import com.geophotolooker.app.ui.util.PermissionHelper
 import java.time.DayOfWeek
@@ -170,6 +177,27 @@ fun CalendarScreen(
                     displayedMonth = state.displayedMonth,
                     recordsByDate = state.recordsByDate,
                     photoCountsByDate = state.photoCountsByDate
+                )
+            }
+
+            item {
+                BackgroundBatchCard(
+                    bgState = state.backgroundState,
+                    onAnalyzeMonth = {
+                        if (PermissionHelper.hasGalleryReadPermission(context)) {
+                            viewModel.startBatchForDisplayedMonth(context)
+                        } else {
+                            permissionLauncher.launch(PermissionHelper.requiredGalleryPermissions())
+                        }
+                    },
+                    onAnalyzeAllGallery = {
+                        if (PermissionHelper.hasGalleryReadPermission(context)) {
+                            viewModel.startBatchForAllGallery(context)
+                        } else {
+                            permissionLauncher.launch(PermissionHelper.requiredGalleryPermissions())
+                        }
+                    },
+                    onCancel = { viewModel.cancelBackgroundAnalysis(context) }
                 )
             }
 
@@ -550,6 +578,147 @@ private fun InProgressDayCard(
                 fontWeight = FontWeight.Bold,
                 color = StatusColors.InProgressFg
             )
+        }
+    }
+}
+
+@Composable
+private fun BackgroundBatchCard(
+    bgState: BackgroundAnalysisState,
+    onAnalyzeMonth: () -> Unit,
+    onAnalyzeAllGallery: () -> Unit,
+    onCancel: () -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (bgState.isRunning) {
+                MaterialTheme.colorScheme.secondaryContainer
+            } else {
+                MaterialTheme.colorScheme.surface
+            }
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AutoAwesome,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = stringResource(R.string.batch_card_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            if (bgState.isRunning) {
+                val prog = bgState.progress
+                Text(
+                    text = prog?.message ?: stringResource(R.string.notif_batch_scanning),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (prog != null && prog.total > 0) {
+                    LinearProgressIndicator(
+                        progress = { (prog.current.toFloat() / prog.total.toFloat()).coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.bg_analysis_running_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = onCancel) {
+                        Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.batch_card_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                if (bgState.isBatchMode && bgState.batchCompleted) {
+                    Surface(
+                        color = StatusColors.ProcessedBg,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (bgState.batchTotalDays == 0) {
+                                stringResource(R.string.notif_batch_none)
+                            } else {
+                                stringResource(
+                                    R.string.notif_batch_done_body,
+                                    bgState.batchDaysSaved,
+                                    bgState.batchTotalPlacesFound
+                                )
+                            },
+                            color = StatusColors.ProcessedFg,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
+                } else if (bgState.isBatchMode && bgState.wasCancelled) {
+                    Surface(
+                        color = StatusColors.InProgressBg,
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.batch_cancelled_summary,
+                                bgState.batchDaysSaved,
+                                bgState.batchTotalPlacesFound
+                            ),
+                            color = StatusColors.InProgressFg,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilledTonalButton(
+                        onClick = onAnalyzeMonth,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(stringResource(R.string.batch_btn_month), maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = onAnalyzeAllGallery,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(stringResource(R.string.batch_btn_all), maxLines = 1)
+                    }
+                }
+            }
         }
     }
 }

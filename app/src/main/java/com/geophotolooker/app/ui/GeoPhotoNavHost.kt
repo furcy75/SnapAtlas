@@ -36,7 +36,10 @@ fun GeoPhotoNavHost(container: AppContainer) {
     ) {
         composable(Routes.CALENDAR) {
             val vm: CalendarViewModel = viewModel(
-                factory = CalendarViewModel.factory(container.dayAnalysisRepository)
+                factory = CalendarViewModel.factory(
+                    repository = container.dayAnalysisRepository,
+                    sessionManager = container.analysisSessionManager
+                )
             )
             CalendarScreen(
                 viewModel = vm,
@@ -59,7 +62,8 @@ fun GeoPhotoNavHost(container: AppContainer) {
                 factory = DayDetailViewModel.factory(
                     dateIso = dateIso,
                     repository = container.dayAnalysisRepository,
-                    settingsRepository = container.settingsRepository
+                    settingsRepository = container.settingsRepository,
+                    sessionManager = container.analysisSessionManager
                 )
             )
             DayDetailScreen(
@@ -79,7 +83,8 @@ fun GeoPhotoNavHost(container: AppContainer) {
                 factory = DayDetailViewModel.factory(
                     dateIso = dateIso,
                     repository = container.dayAnalysisRepository,
-                    settingsRepository = container.settingsRepository
+                    settingsRepository = container.settingsRepository,
+                    sessionManager = container.analysisSessionManager
                 )
             )
             ReportScreen(

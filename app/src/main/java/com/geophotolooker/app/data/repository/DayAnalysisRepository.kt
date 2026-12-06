@@ -8,6 +8,7 @@ import com.geophotolooker.app.data.local.PlaceEntity
 import com.geophotolooker.app.data.local.SettingsRepository
 import com.geophotolooker.app.data.remote.GooglePlacesClient
 import com.geophotolooker.app.data.remote.OsmPlacesClient
+import com.geophotolooker.app.data.remote.PhotonPlacesClient
 import com.geophotolooker.app.data.remote.WikipediaPlacesClient
 import com.geophotolooker.app.domain.GeoUtils
 import com.geophotolooker.app.domain.model.AnalysisProgress
@@ -15,7 +16,9 @@ import com.geophotolooker.app.domain.model.DayStatus
 import com.geophotolooker.app.domain.model.DiscoveredPlace
 import com.geophotolooker.app.domain.model.PlaceCategory
 import com.geophotolooker.app.domain.model.SearchProviderMode
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 import java.time.YearMonth
@@ -33,6 +36,7 @@ data class AnalysisOutcome(
 class DayAnalysisRepository(
     private val dayDao: DayDao,
     private val galleryRepository: PhotoGalleryRepository,
+    private val photonClient: PhotonPlacesClient,
     private val osmClient: OsmPlacesClient,
     private val wikipediaClient: WikipediaPlacesClient,
     private val googleClient: GooglePlacesClient,
@@ -52,6 +56,23 @@ class DayAnalysisRepository(
 
     suspend fun getPhotoCountsForMonth(yearMonth: YearMonth): Map<LocalDate, Int> =
         galleryRepository.getPhotoCountsForMonth(yearMonth)
+
+    /**
+     * Retourne toutes les journées contenant des photos qui ne sont PAS encore traitées
+     * (ni PROCESSED, ni déjà IN_PROGRESS en base), triées de la plus récente à la plus ancienne.
+     */
+    suspend fun getUntreatedDatesWithPhotos(onlyMonth: YearMonth? = null): List<LocalDate> {
+        val tracked = dayDao.getAllTrackedDateIsos().toHashSet()
+        val allPhotoDates = if (onlyMonth != null) {
+            galleryRepository.getPhotoCountsForMonth(onlyMonth)
+                .filterValues { it > 0 }
+                .keys
+                .sortedDescending()
+        } else {
+            galleryRepository.getAllDatesWithPhotos()
+        }
+        return allPhotoDates.filter { date -> date.toString() !in tracked }
+    }
 
     suspend fun setPlaceSelected(placeId: Long, selected: Boolean) {
         dayDao.updatePlaceSelection(placeId, selected)
@@ -91,10 +112,10 @@ class DayAnalysisRepository(
 
     /**
      * Analyse complète d'une journée :
-     * 1. Extraction des photos & coordonnées GPS EXIF du jour.
-     * 2. Regroupement des points GPS proches.
-     * 3. Recherche des lieux proches dans un rayon de [radiusMeters] mètres.
-     * 4. Sauvegarde en base avec le statut IN_PROGRESS (conservé tant que non validé).
+     * 1. Extraction des photos & coordonnées GPS EXIF du jour (lecture seule).
+     * 2. Regroupement des points GPS proches (clusters).
+     * 3. Recherche des lieux proches via Photon (Komoot) + Wikipédia (+ Overpass en complément / Google Places).
+     * 4. Rattachement de chaque POI à son point GPS et sauvegarde en statut IN_PROGRESS.
      */
     suspend fun analyzeDay(
         date: LocalDate,
@@ -120,7 +141,6 @@ class DayAnalysisRepository(
         }
 
         if (scanResult.clusters.isEmpty()) {
-            // Aucune coordonnée GPS trouvée : ne pollue pas la base de données.
             return AnalysisOutcome(
                 totalPhotos = scanResult.totalPhotosFound,
                 photosWithGps = scanResult.photosWithGps,
@@ -140,12 +160,13 @@ class DayAnalysisRepository(
             settings.googlePlacesApiKey.isNotBlank()
 
         if (settings.providerMode == SearchProviderMode.GOOGLE_ONLY && settings.googlePlacesApiKey.isBlank()) {
-            warnings += "Clé API Google Places non configurée : bascule automatique sur OpenStreetMap."
+            warnings += "Clé API Google Places non configurée : bascule automatique sur Photon / OpenStreetMap."
         }
 
-        var osmFailureCount = 0
+        var overpassFailureCount = 0
 
         scanResult.clusters.forEachIndexed { index, cluster ->
+            currentCoroutineContext().ensureActive()
             val stepNum = index + 1
             val totalClusters = scanResult.clusters.size
             onProgress(
@@ -158,31 +179,43 @@ class DayAnalysisRepository(
 
             val clusterDiscovered = mutableListOf<DiscoveredPlace>()
             var localityHint: String? = null
-            if (useOsm) {
-                val localityResult = osmClient.reverseGeocodeLocality(
-                    lat = cluster.latitude,
-                    lon = cluster.longitude
-                )
-                localityHint = localityResult.localityName
-                localityResult.place?.let { clusterDiscovered += it }
+            var localityDisplay: String? = null
 
-                // Source 1 : OpenStreetMap Overpass (miroirs rapides FR + Mail.ru + DE)
-                runCatching {
-                    osmClient.searchNearbyPlaces(
+            if (useOsm) {
+                // 1. Photon (Komoot) — 1 appel rapide (~300 ms) donnant localité + POI OSM
+                val photonResult = photonClient.reverseSearchNearby(
+                    lat = cluster.latitude,
+                    lon = cluster.longitude,
+                    radiusMeters = radiusMeters,
+                    includeFoodAndStay = settings.includeFoodAndStay,
+                    includeLeisure = settings.includeLeisure
+                )
+                localityHint = photonResult.localityName
+                localityDisplay = photonResult.localityDisplay
+                photonResult.localityPlace?.let {
+                    clusterDiscovered += it.copy(gpsPointIndex = stepNum)
+                }
+                clusterDiscovered += photonResult.places.map { it.copy(gpsPointIndex = stepNum) }
+
+                // Fallback Nominatim si Photon n'a pas renvoyé de commune
+                if (localityHint.isNullOrBlank()) {
+                    val nominatim = osmClient.reverseGeocodeLocality(
                         lat = cluster.latitude,
-                        lon = cluster.longitude,
-                        radiusMeters = radiusMeters,
-                        localityHint = localityHint,
-                        includeFoodAndStay = settings.includeFoodAndStay,
-                        includeLeisure = settings.includeLeisure
+                        lon = cluster.longitude
                     )
-                }.onSuccess { places ->
-                    clusterDiscovered += places
-                }.onFailure {
-                    osmFailureCount++
+                    localityHint = nominatim.localityName
+                    if (localityDisplay.isNullOrBlank()) {
+                        localityDisplay = listOfNotNull(
+                            nominatim.localityName,
+                            nominatim.place?.addressOrLocality
+                        ).joinToString(", ").ifBlank { null }
+                    }
+                    nominatim.place?.let {
+                        clusterDiscovered += it.copy(gpsPointIndex = stepNum)
+                    }
                 }
 
-                // Source 2 : Wikipédia FR Geosearch (rapide et très fiable pour monuments/musées/nature)
+                // 2. Wikipédia Geosearch (rapide et riche en monuments/musées/nature)
                 val wikiPlaces = wikipediaClient.searchNearbyPlaces(
                     lat = cluster.latitude,
                     lon = cluster.longitude,
@@ -190,7 +223,26 @@ class DayAnalysisRepository(
                     localityHint = localityHint,
                     includeLeisure = settings.includeLeisure
                 )
-                clusterDiscovered += wikiPlaces
+                clusterDiscovered += wikiPlaces.map { it.copy(gpsPointIndex = stepNum) }
+
+                // 3. Overpass en renfort si Photon + Wikipédia ont trouvé peu de POI (< 3 hors ville)
+                val nonCityCount = clusterDiscovered.count { it.category != PlaceCategory.CITY_VILLAGE }
+                if (nonCityCount < 3) {
+                    runCatching {
+                        osmClient.searchNearbyPlaces(
+                            lat = cluster.latitude,
+                            lon = cluster.longitude,
+                            radiusMeters = radiusMeters,
+                            localityHint = localityHint,
+                            includeFoodAndStay = settings.includeFoodAndStay,
+                            includeLeisure = settings.includeLeisure
+                        )
+                    }.onSuccess { osmPlaces ->
+                        clusterDiscovered += osmPlaces.map { it.copy(gpsPointIndex = stepNum) }
+                    }.onFailure {
+                        overpassFailureCount++
+                    }
+                }
             }
 
             if (useGoogle) {
@@ -204,7 +256,7 @@ class DayAnalysisRepository(
                         includeLeisure = settings.includeLeisure
                     )
                 }.onSuccess { places ->
-                    clusterDiscovered += places
+                    clusterDiscovered += places.map { it.copy(gpsPointIndex = stepNum) }
                 }.onFailure { err ->
                     warnings += "Point GPS $stepNum (Google) : ${err.message ?: "erreur API"}"
                 }
@@ -220,21 +272,17 @@ class DayAnalysisRepository(
                 samplePhotoUri = cluster.samplePhotoUri,
                 earliestTimestampMillis = cluster.earliestTimestampMillis,
                 matchedPlacesCount = clusterDeduped.size,
-                hasSolution = clusterDeduped.isNotEmpty()
+                hasSolution = clusterDeduped.isNotEmpty(),
+                localityLabel = localityDisplay ?: localityHint
             )
 
-            // Respecter les limites de débit des serveurs publics OpenStreetMap
             if (useOsm && stepNum < totalClusters) {
-                delay(500L)
+                delay(250L)
             }
         }
 
-        if (osmFailureCount > 0) {
-            warnings += if (osmFailureCount == scanResult.clusters.size) {
-                "Les serveurs OpenStreetMap Overpass étaient temporairement saturés : résultats complétés via Wikipédia & Nominatim."
-            } else {
-                "Overpass a expiré sur $osmFailureCount/${scanResult.clusters.size} point(s) GPS (complété via Wikipédia & Nominatim)."
-            }
+        if (overpassFailureCount > 0) {
+            warnings += "Overpass a expiré sur $overpassFailureCount/${scanResult.clusters.size} point(s) GPS (résultats fournis par Photon & Wikipédia)."
         }
 
         val deduplicated = deduplicatePlaces(allDiscovered)
@@ -266,6 +314,7 @@ class DayAnalysisRepository(
                 googlePlaceId = place.googlePlaceId,
                 googleMapsUrl = place.googleMapsUrl,
                 source = place.source,
+                gpsPointIndex = place.gpsPointIndex,
                 isSelectedForReport = false,
                 isAddedToMaps = false
             )
@@ -290,8 +339,8 @@ class DayAnalysisRepository(
     companion object {
         /**
          * Déduplique les lieux trouvés sur plusieurs points GPS de la même journée ou
-         * par plusieurs sources (OSM + Google), en privilégiant les entrées Google Places
-         * (qui possèdent un place_id officiel) et la distance la plus courte.
+         * par plusieurs sources (Photon + OSM + Wikipédia + Google), en privilégiant les
+         * entrées Google Places (place_id officiel) et la distance la plus courte.
          */
         internal fun deduplicatePlaces(places: List<DiscoveredPlace>): List<DiscoveredPlace> {
             val byExternalId = linkedMapOf<String, DiscoveredPlace>()
@@ -302,7 +351,6 @@ class DayAnalysisRepository(
                 }
             }
 
-            // Déduplication par nom normalisé + proximité (< 120 m) ou même catégorie ville
             val merged = mutableListOf<DiscoveredPlace>()
             val sorted = byExternalId.values.sortedWith(
                 compareByDescending<DiscoveredPlace> { it.googlePlaceId != null }
@@ -331,7 +379,10 @@ class DayAnalysisRepository(
                 if (duplicateIndex >= 0) {
                     val existing = merged[duplicateIndex]
                     if (candidate.distanceMeters < existing.distanceMeters) {
-                        merged[duplicateIndex] = existing.copy(distanceMeters = candidate.distanceMeters)
+                        merged[duplicateIndex] = existing.copy(
+                            distanceMeters = candidate.distanceMeters,
+                            gpsPointIndex = if (candidate.gpsPointIndex > 0) candidate.gpsPointIndex else existing.gpsPointIndex
+                        )
                     }
                 } else {
                     merged += candidate

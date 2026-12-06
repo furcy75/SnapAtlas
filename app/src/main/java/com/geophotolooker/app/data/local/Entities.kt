@@ -43,7 +43,8 @@ data class GpsPointEntity(
     val samplePhotoUri: String?,
     val earliestTimestampMillis: Long,
     val matchedPlacesCount: Int = 0,
-    val hasSolution: Boolean = false
+    val hasSolution: Boolean = false,
+    val localityLabel: String? = null
 )
 
 @Entity(
@@ -76,6 +77,7 @@ data class PlaceEntity(
     val googlePlaceId: String?,
     val googleMapsUrl: String,
     val source: String,
+    val gpsPointIndex: Int = 0,
     val isSelectedForReport: Boolean = false,
     val isAddedToMaps: Boolean = false
 )

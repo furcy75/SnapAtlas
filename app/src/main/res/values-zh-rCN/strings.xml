@@ -111,4 +111,28 @@
     <string name="cat_food_short">餐饮/酒店</string>
     <string name="cat_leisure">休闲与其他POI</string>
     <string name="cat_leisure_short">其他POI</string>
+
+    <string name="notif_channel_progress_name">POI分析（进行中）</string>
+    <string name="notif_channel_progress_desc">在后台扫描照片并搜索POI时显示实时进度。</string>
+    <string name="notif_channel_done_name">POI分析（已完成）</string>
+    <string name="notif_channel_done_desc">后台分析完成后发送通知。</string>
+    <string name="notif_analysis_title">SnapAtlas — 正在分析 %1$s</string>
+    <string name="notif_analysis_running_init">正在启动后台分析…</string>
+    <string name="notif_analysis_done_title">SnapAtlas — 分析完成 (%1$s)</string>
+    <string name="notif_analysis_done_body">找到 %1$d 个POI • 已匹配 %2$d/%3$d 个GPS点。</string>
+    <string name="notif_analysis_error">分析失败。</string>
+    <string name="bg_analysis_running_hint">正在后台运行 — 您可以安全关闭屏幕而不会中断。</string>
+    <string name="notif_batch_title">SnapAtlas — 后台自动逐日分析</string>
+    <string name="notif_batch_scanning">正在查找含照片的未处理日期…</string>
+    <string name="notif_batch_day_progress">第 %1$d/%2$d 天 (%3$s)</string>
+    <string name="notif_batch_done_title">SnapAtlas — 批量分析完成</string>
+    <string name="notif_batch_done_body">已分析 %1$d 天 • 找到 %2$d 个POI可供选择。</string>
+    <string name="notif_batch_none">所有含照片的日期均已分析或处理完成。</string>
+    <string name="batch_card_title">后台自动分析（逐日扫描）</string>
+    <string name="batch_card_desc">在后台逐日分析所有未处理的日期，提前准备好每个GPS点的兴趣点供您勾选。</string>
+    <string name="batch_btn_month">分析本月</string>
+    <string name="batch_btn_all">整个相册</string>
+    <string name="batch_cancelled_summary">已停止 — 已保存 %1$d 天（%2$d 个POI）。</string>
+    <string name="view_by_gps_point">📍 按GPS点</string>
+    <string name="view_by_category">🗂️ 按分类</string>
 </resources>

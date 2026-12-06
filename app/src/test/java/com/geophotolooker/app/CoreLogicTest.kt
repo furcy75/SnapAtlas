@@ -3,6 +3,7 @@ package com.geophotolooker.app
 import com.geophotolooker.app.data.local.PlaceEntity
 import com.geophotolooker.app.data.remote.GooglePlacesClient
 import com.geophotolooker.app.data.remote.OsmPlacesClient
+import com.geophotolooker.app.data.remote.PhotonPlacesClient
 import com.geophotolooker.app.data.remote.PlaceCategorizer
 import com.geophotolooker.app.data.remote.WikipediaPlacesClient
 import com.geophotolooker.app.data.repository.DayAnalysisRepository
@@ -296,5 +297,59 @@ class CoreLogicTest {
         assertEquals(PlaceCategory.HERITAGE_MONUMENT, places[0].category)
         assertEquals(PlaceCategory.HIKING_NATURE, places[1].category)
         assertTrue(places[0].googleMapsUrl.contains("Chambord"))
+    }
+
+    @Test
+    fun photonReverseParsingExtractsLocalityAndNearbyPois() {
+        val client = PhotonPlacesClient(OkHttpClient())
+        val geoJson = """
+            {
+              "type": "FeatureCollection",
+              "features": [
+                {
+                  "type": "Feature",
+                  "properties": {
+                    "osm_type": "R",
+                    "osm_id": 7515426,
+                    "osm_key": "tourism",
+                    "osm_value": "museum",
+                    "name": "Musée du Louvre",
+                    "city": "Paris",
+                    "state": "Île-de-France",
+                    "country": "France"
+                  },
+                  "geometry": { "type": "Point", "coordinates": [2.3377, 48.8607] }
+                },
+                {
+                  "type": "Feature",
+                  "properties": {
+                    "osm_type": "N",
+                    "osm_id": 4509145521,
+                    "osm_key": "historic",
+                    "osm_value": "memorial",
+                    "name": "Hommage à Arago",
+                    "city": "Paris",
+                    "country": "France"
+                  },
+                  "geometry": { "type": "Point", "coordinates": [2.3375, 48.8605] }
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val result = client.parsePhotonGeoJson(
+            json = geoJson,
+            originLat = 48.8606,
+            originLon = 2.3376,
+            maxRadiusMeters = 50,
+            includeFoodAndStay = true,
+            includeLeisure = true
+        )
+        assertEquals("Paris", result.localityName)
+        assertNotNull(result.localityPlace)
+        assertEquals(2, result.places.size)
+        assertEquals(PlaceCategory.MUSEUM_CULTURE, result.places[0].category)
+        assertEquals(PlaceCategory.HERITAGE_MONUMENT, result.places[1].category)
+        assertTrue(result.places[0].googleMapsUrl.contains("Paris"))
     }
 }

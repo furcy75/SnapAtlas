@@ -142,7 +142,7 @@ class OsmPlacesClient(private val httpClient: OkHttpClient) {
         radiusMeters: Int,
         includeFoodAndStay: Boolean
     ): String {
-        val r = radiusMeters.coerceIn(50, 10000).toDouble()
+        val r = radiusMeters.coerceIn(25, 10000).toDouble()
         val deltaLat = r / 111_320.0
         val cosLat = max(0.1, cos(Math.toRadians(lat)))
         val deltaLon = r / (111_320.0 * cosLat)
@@ -279,7 +279,8 @@ class OsmPlacesClient(private val httpClient: OkHttpClient) {
 
             val distance = GeoUtils.distanceMeters(originLat, originLon, elLat, elLon).roundToInt()
             val type = el.optString("type", "node")
-            if (distance > maxRadiusMeters + 100) continue
+            val tolerance = if (type == "node") 5 else (maxRadiusMeters / 4).coerceIn(10, 40)
+            if (distance > maxRadiusMeters + tolerance) continue
 
             val city = tags["addr:city"]?.takeIf { it.isNotBlank() } ?: localityHint
             val id = el.optLong("id", i.toLong())

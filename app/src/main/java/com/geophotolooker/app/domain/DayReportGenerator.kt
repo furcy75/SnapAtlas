@@ -8,9 +8,6 @@ import java.util.Locale
 
 object DayReportGenerator {
 
-    private val frenchDateFormatter =
-        DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", Locale.FRENCH)
-
     fun formatDateFr(date: LocalDate): String {
         val locale = Locale.getDefault()
         val formatter = DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", locale)

@@ -31,7 +31,7 @@ class SettingsRepository(private val context: Context) {
 
     val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
         AppSettings(
-            defaultRadiusMeters = (prefs[Keys.DEFAULT_RADIUS_METERS] ?: 250).coerceIn(50, 10000),
+            defaultRadiusMeters = (prefs[Keys.DEFAULT_RADIUS_METERS] ?: 50).coerceIn(25, 10000),
             clusterDistanceMeters = (prefs[Keys.CLUSTER_DISTANCE_METERS] ?: 35).coerceIn(0, 500),
             providerMode = prefs[Keys.PROVIDER_MODE]
                 ?.let { runCatching { SearchProviderMode.valueOf(it) }.getOrNull() }
@@ -48,7 +48,7 @@ class SettingsRepository(private val context: Context) {
         val current = getSettingsSnapshot()
         val updated = transform(current)
         context.settingsDataStore.edit { prefs ->
-            prefs[Keys.DEFAULT_RADIUS_METERS] = updated.defaultRadiusMeters.coerceIn(50, 10000)
+            prefs[Keys.DEFAULT_RADIUS_METERS] = updated.defaultRadiusMeters.coerceIn(25, 10000)
             prefs[Keys.CLUSTER_DISTANCE_METERS] = updated.clusterDistanceMeters.coerceIn(0, 500)
             prefs[Keys.PROVIDER_MODE] = updated.providerMode.name
             prefs[Keys.GOOGLE_PLACES_API_KEY] = updated.googlePlacesApiKey.trim()

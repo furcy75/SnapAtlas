@@ -15,6 +15,9 @@ interface DayDao {
     @Query("SELECT * FROM day_records ORDER BY dateIso DESC")
     fun observeAllDayRecords(): Flow<List<DayRecordEntity>>
 
+    @Query("SELECT dateIso FROM day_records")
+    suspend fun getAllTrackedDateIsos(): List<String>
+
     @Query("SELECT * FROM day_records WHERE status = :status ORDER BY dateIso DESC")
     fun observeDayRecordsByStatus(status: DayStatus): Flow<List<DayRecordEntity>>
 

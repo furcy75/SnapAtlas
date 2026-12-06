@@ -19,6 +19,46 @@ import java.time.ZoneId
 class PhotoGalleryRepository(private val context: Context) {
 
     /**
+     * Scan rapide de toute la galerie (sans ouvrir les fichiers EXIF) pour obtenir
+     * toutes les journées contenant au moins une photo, de la plus récente à la plus ancienne.
+     */
+    suspend fun getAllDatesWithPhotos(): List<LocalDate> = withContext(Dispatchers.IO) {
+        val zone = ZoneId.systemDefault()
+        val projection = arrayOf(
+            MediaStore.Images.Media.DATE_TAKEN,
+            MediaStore.Images.Media.DATE_MODIFIED
+        )
+        val dates = LinkedHashSet<LocalDate>()
+        runCatching {
+            context.contentResolver.query(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                projection,
+                null,
+                null,
+                "${MediaStore.Images.Media.DATE_TAKEN} DESC, ${MediaStore.Images.Media.DATE_MODIFIED} DESC"
+            )?.use { cursor ->
+                val takenCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_TAKEN)
+                val modifiedCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DATE_MODIFIED)
+                while (cursor.moveToNext()) {
+                    val dateTaken = if (!cursor.isNull(takenCol)) cursor.getLong(takenCol) else 0L
+                    val effectiveMillis = if (dateTaken > 0L) {
+                        dateTaken
+                    } else {
+                        cursor.getLong(modifiedCol) * 1000L
+                    }
+                    if (effectiveMillis > 0L) {
+                        val localDate = Instant.ofEpochMilli(effectiveMillis)
+                            .atZone(zone)
+                            .toLocalDate()
+                        dates += localDate
+                    }
+                }
+            }
+        }
+        dates.sortedDescending()
+    }
+
+    /**
      * Retourne pour un mois donné le nombre de photos présentes dans la galerie par jour.
      * Permet d'afficher un repère visuel sur les jours du calendrier contenant des photos.
      */

@@ -1,7 +1,9 @@
 package com.geophotolooker.app.ui.util
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.Resources
 import java.util.Locale
 
 data class AppLanguageOption(
@@ -32,19 +34,30 @@ object LocaleHelper {
         return prefs.getString(KEY_LANG_TAG, "").orEmpty()
     }
 
+    @SuppressLint("ApplySharedPref")
     fun saveLanguageTag(context: Context, tag: String) {
+        // commit() synchrone indispensable avant Activity.recreate() pour éviter toute race condition
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_LANG_TAG, tag)
-            .apply()
-        if (tag.isNotBlank()) {
-            Locale.setDefault(Locale.forLanguageTag(tag))
+            .commit()
+        val targetLocale = if (tag.isNotBlank()) {
+            Locale.forLanguageTag(tag)
+        } else {
+            Resources.getSystem().configuration.locales.get(0) ?: Locale.getDefault()
         }
+        Locale.setDefault(targetLocale)
     }
 
     fun wrapContext(base: Context): Context {
         val tag = getSavedLanguageTag(base)
-        if (tag.isBlank()) return base
+        if (tag.isBlank()) {
+            val sysLocale = Resources.getSystem().configuration.locales.get(0)
+            if (sysLocale != null) {
+                Locale.setDefault(sysLocale)
+            }
+            return base
+        }
         val locale = Locale.forLanguageTag(tag)
         Locale.setDefault(locale)
         val config = Configuration(base.resources.configuration)

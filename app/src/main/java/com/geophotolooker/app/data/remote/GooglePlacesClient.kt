@@ -69,7 +69,7 @@ class GooglePlacesClient(private val httpClient: OkHttpClient) {
                                     put("longitude", lon)
                                 }
                             )
-                            put("radius", radiusMeters.coerceIn(50, 50000).toDouble())
+                            put("radius", radiusMeters.coerceIn(25, 50000).toDouble())
                         }
                     )
                 }

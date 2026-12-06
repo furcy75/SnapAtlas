@@ -111,4 +111,28 @@
     <string name="cat_food_short">Comida/Hotel</string>
     <string name="cat_leisure">Lazer e Outros POIs</string>
     <string name="cat_leisure_short">Outros POIs</string>
+
+    <string name="notif_channel_progress_name">Análise de POIs (em andamento)</string>
+    <string name="notif_channel_progress_desc">Mostra o progresso ao vivo durante a análise em segundo plano.</string>
+    <string name="notif_channel_done_name">Análise de POIs (concluída)</string>
+    <string name="notif_channel_done_desc">Notifica quando a análise do dia termina em segundo plano.</string>
+    <string name="notif_analysis_title">SnapAtlas — Analisando %1$s</string>
+    <string name="notif_analysis_running_init">Iniciando análise em segundo plano…</string>
+    <string name="notif_analysis_done_title">SnapAtlas — Análise concluída (%1$s)</string>
+    <string name="notif_analysis_done_body">%1$d POI(s) encontrado(s) • %2$d/%3$d ponto(s) GPS resolvido(s).</string>
+    <string name="notif_analysis_error">Erro durante a análise.</string>
+    <string name="bg_analysis_running_hint">Rodando em segundo plano — você pode desligar a tela sem interromper.</string>
+    <string name="notif_batch_title">SnapAtlas — Análise automática</string>
+    <string name="notif_batch_scanning">Procurando dias não processados com fotos…</string>
+    <string name="notif_batch_day_progress">Dia %1$d/%2$d (%3$s)</string>
+    <string name="notif_batch_done_title">SnapAtlas — Análise em lote concluída</string>
+    <string name="notif_batch_done_body">%1$d dia(s) analisado(s) • %2$d POI(s) prontos para selecionar.</string>
+    <string name="notif_batch_none">Todos os dias com fotos já foram analisados ou concluídos.</string>
+    <string name="batch_card_title">Análise automática em segundo plano (dia a dia)</string>
+    <string name="batch_card_desc">Analisa todos os dias não processados um por um em segundo plano para deixar seus pontos GPS e POIs prontos.</string>
+    <string name="batch_btn_month">Este mês</string>
+    <string name="batch_btn_all">Toda a galeria</string>
+    <string name="batch_cancelled_summary">Interrompido — %1$d dia(s) salvo(s) (%2$d POIs).</string>
+    <string name="view_by_gps_point">📍 Por ponto GPS</string>
+    <string name="view_by_category">🗂️ Por categoria</string>
 </resources>

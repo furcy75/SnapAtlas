@@ -117,4 +117,29 @@
     <string name="cat_food_short">Food/Stay</string>
     <string name="cat_leisure">Leisure &amp; Other POIs</string>
     <string name="cat_leisure_short">Other POIs</string>
+
+    <!-- Background Service Notifications -->
+    <string name="notif_channel_progress_name">POI Analysis (in progress)</string>
+    <string name="notif_channel_progress_desc">Shows live progress while scanning photos and searching POIs in the background.</string>
+    <string name="notif_channel_done_name">POI Analysis (completed)</string>
+    <string name="notif_channel_done_desc">Notifies when a day analysis finishes in the background.</string>
+    <string name="notif_analysis_title">SnapAtlas — Analyzing %1$s</string>
+    <string name="notif_analysis_running_init">Starting background analysis…</string>
+    <string name="notif_analysis_done_title">SnapAtlas — Analysis complete (%1$s)</string>
+    <string name="notif_analysis_done_body">%1$d POI(s) found • %2$d/%3$d GPS point(s) solved.</string>
+    <string name="notif_analysis_error">Analysis failed.</string>
+    <string name="bg_analysis_running_hint">Running in background — you can safely lock your screen.</string>
+    <string name="notif_batch_title">SnapAtlas — Background batch scan</string>
+    <string name="notif_batch_scanning">Finding untreated days with photos…</string>
+    <string name="notif_batch_day_progress">Day %1$d/%2$d (%3$s)</string>
+    <string name="notif_batch_done_title">SnapAtlas — Batch scan complete</string>
+    <string name="notif_batch_done_body">%1$d day(s) analyzed • %2$d POI(s) ready to review.</string>
+    <string name="notif_batch_none">All days with photos are already analyzed or processed.</string>
+    <string name="batch_card_title">Automatic background scan (day by day)</string>
+    <string name="batch_card_desc">Analyzes all untreated days one by one in the background (via Photon + Wikipedia) so GPS points and POIs are ready for you to select.</string>
+    <string name="batch_btn_month">Scan this month</string>
+    <string name="batch_btn_all">Entire gallery</string>
+    <string name="batch_cancelled_summary">Scan stopped — %1$d day(s) already saved (%2$d POIs).</string>
+    <string name="view_by_gps_point">📍 By GPS point</string>
+    <string name="view_by_category">🗂️ By category</string>
 </resources>

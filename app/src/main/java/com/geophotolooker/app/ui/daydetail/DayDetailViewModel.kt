@@ -1,5 +1,6 @@
 package com.geophotolooker.app.ui.daydetail
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -11,6 +12,8 @@ import com.geophotolooker.app.data.repository.DayAnalysisRepository
 import com.geophotolooker.app.domain.model.AnalysisProgress
 import com.geophotolooker.app.domain.model.DayStatus
 import com.geophotolooker.app.domain.model.PlaceCategory
+import com.geophotolooker.app.service.AnalysisSessionManager
+import com.geophotolooker.app.service.DayAnalysisService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,9 +28,10 @@ data class DayDetailUiState(
     val record: DayRecordEntity? = null,
     val gpsPoints: List<GpsPointEntity> = emptyList(),
     val places: List<PlaceEntity> = emptyList(),
-    val radiusMeters: Int = 250,
+    val radiusMeters: Int = 50,
     val selectedCategoryFilter: PlaceCategory? = null,
     val isAnalyzing: Boolean = false,
+    val isAnotherDayAnalyzing: Boolean = false,
     val progress: AnalysisProgress? = null,
     val infoMessage: String? = null,
     val warnings: List<String> = emptyList(),
@@ -56,73 +60,81 @@ data class DayDetailUiState(
 class DayDetailViewModel(
     private val dateIso: String,
     private val repository: DayAnalysisRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val sessionManager: AnalysisSessionManager
 ) : ViewModel() {
 
     private val date: LocalDate = LocalDate.parse(dateIso)
 
-    private val radiusMeters = MutableStateFlow(250)
+    private val radiusMeters = MutableStateFlow(50)
     private val selectedCategoryFilter = MutableStateFlow<PlaceCategory?>(null)
-    private val isAnalyzing = MutableStateFlow(false)
-    private val progress = MutableStateFlow<AnalysisProgress?>(null)
-    private val infoMessage = MutableStateFlow<String?>(null)
-    private val warnings = MutableStateFlow<List<String>>(emptyList())
-    private val errorMessage = MutableStateFlow<String?>(null)
+    private val localInfoMessage = MutableStateFlow<String?>(null)
 
     init {
         viewModelScope.launch {
             val defaultRadius = settingsRepository.getSettingsSnapshot().defaultRadiusMeters
             val existingRecord = repository.observeDayRecord(dateIso).first()
-            radiusMeters.value = existingRecord?.radiusMeters?.takeIf { it >= 50 } ?: defaultRadius
+            radiusMeters.value = existingRecord?.radiusMeters?.takeIf { it >= 25 } ?: defaultRadius
         }
     }
 
-    private data class TransientState(
-        val radiusMeters: Int,
-        val filter: PlaceCategory?,
-        val analyzing: Boolean,
-        val progress: AnalysisProgress?,
-        val info: String?,
-        val warnings: List<String>,
-        val error: String?
-    )
-
-    private val transientFlow = combine(
+    private val localControlsFlow = combine(
         radiusMeters,
         selectedCategoryFilter,
-        isAnalyzing,
-        progress,
-        combine(infoMessage, warnings, errorMessage) { info, warn, err -> Triple(info, warn, err) }
-    ) { radius, filter, analyzing, prog, messages ->
-        TransientState(
-            radiusMeters = radius,
-            filter = filter,
-            analyzing = analyzing,
-            progress = prog,
-            info = messages.first,
-            warnings = messages.second,
-            error = messages.third
-        )
+        localInfoMessage,
+        sessionManager.state
+    ) { radius, filter, localInfo, bgState ->
+        Quad(radius, filter, localInfo, bgState)
     }
+
+    private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
 
     val uiState: StateFlow<DayDetailUiState> = combine(
         repository.observeDayRecord(dateIso),
         repository.observeGpsPoints(dateIso),
         repository.observePlaces(dateIso),
-        transientFlow
-    ) { record, gpsPoints, places, tr ->
+        localControlsFlow
+    ) { record, gpsPoints, places, controls ->
+        val radius = controls.a
+        val filter = controls.b
+        val localInfo = controls.c
+        val bg = controls.d
+
+        val isThisDayRunning = bg.isRunning && bg.activeDateIso == dateIso
+        val isOtherDayRunning = bg.isRunning && bg.activeDateIso != null && bg.activeDateIso != dateIso
+        val isThisDayResult = !bg.isRunning && bg.lastCompletedDateIso == dateIso
+
+        val bgInfoMessage = when {
+            isThisDayResult && bg.wasCancelled -> "Analyse annulée."
+            isThisDayResult && bg.lastOutcome != null -> {
+                val o = bg.lastOutcome
+                when {
+                    o.totalPhotos == 0 ->
+                        "Aucune photo trouvée dans la galerie pour cette journée."
+                    o.photosWithGps == 0 ->
+                        "${o.totalPhotos} photo(s) trouvée(s), mais aucune ne contient de coordonnées GPS EXIF."
+                    o.placesFound == 0 ->
+                        "${o.totalPhotos} photo(s) • ${o.clusterCount} point(s) GPS • 0 point résolu dans un rayon de ${radius} m. Essayez d'augmenter le rayon."
+                    else ->
+                        "${o.totalPhotos} photo(s) • ${o.clusterCount} point(s) GPS • ${o.matchedClusterCount}/${o.clusterCount} avec solution • ${o.placesFound} point(s) d'intérêt trouvé(s)."
+                }
+            }
+            else -> null
+        }
+
         DayDetailUiState(
             date = date,
             record = record,
             gpsPoints = gpsPoints,
             places = places,
-            radiusMeters = tr.radiusMeters,
-            selectedCategoryFilter = tr.filter,
-            isAnalyzing = tr.analyzing,
-            progress = tr.progress,
-            infoMessage = tr.info,
-            warnings = tr.warnings,
-            errorMessage = tr.error
+            radiusMeters = radius,
+            selectedCategoryFilter = filter,
+            isAnalyzing = isThisDayRunning,
+            isAnotherDayAnalyzing = isOtherDayRunning,
+            progress = if (isThisDayRunning) bg.progress else null,
+            infoMessage = localInfo ?: bgInfoMessage,
+            warnings = if (isThisDayResult) bg.lastOutcome?.warnings.orEmpty() else emptyList(),
+            errorMessage = if (isThisDayResult) bg.lastError else null
         )
     }.stateIn(
         scope = viewModelScope,
@@ -131,52 +143,25 @@ class DayDetailViewModel(
     )
 
     fun setRadiusMeters(meters: Int) {
-        radiusMeters.value = meters.coerceIn(50, 10000)
+        radiusMeters.value = meters.coerceIn(25, 10000)
     }
 
     fun setCategoryFilter(category: PlaceCategory?) {
         selectedCategoryFilter.value = category
     }
 
-    fun dismissMessages() {
-        infoMessage.value = null
-        errorMessage.value = null
+    fun startBackgroundAnalysis(context: Context) {
+        localInfoMessage.value = null
+        sessionManager.clearFinishedStatusFor(dateIso)
+        DayAnalysisService.start(
+            context = context.applicationContext,
+            dateIso = dateIso,
+            radiusMeters = radiusMeters.value
+        )
     }
 
-    fun analyzeDay() {
-        if (isAnalyzing.value) return
-        viewModelScope.launch {
-            isAnalyzing.value = true
-            errorMessage.value = null
-            infoMessage.value = null
-            warnings.value = emptyList()
-            progress.value = AnalysisProgress("Démarrage de l'analyse…")
-
-            runCatching {
-                repository.analyzeDay(
-                    date = date,
-                    radiusMeters = radiusMeters.value,
-                    onProgress = { p -> progress.value = p }
-                )
-            }.onSuccess { outcome ->
-                warnings.value = outcome.warnings
-                infoMessage.value = when {
-                    outcome.totalPhotos == 0 ->
-                        "Aucune photo trouvée dans la galerie pour cette journée."
-                    outcome.photosWithGps == 0 ->
-                        "${outcome.totalPhotos} photo(s) trouvée(s), mais aucune ne contient de coordonnées GPS EXIF."
-                    outcome.placesFound == 0 ->
-                        "${outcome.totalPhotos} photo(s) • ${outcome.clusterCount} point(s) GPS • 0 point résolu dans un rayon de ${radiusMeters.value} m. Essayez d'augmenter le rayon."
-                    else ->
-                        "${outcome.totalPhotos} photo(s) • ${outcome.clusterCount} point(s) GPS • ${outcome.matchedClusterCount}/${outcome.clusterCount} avec solution • ${outcome.placesFound} point(s) d'intérêt trouvé(s). Cochez ceux à inclure dans votre rapport."
-                }
-            }.onFailure { err ->
-                errorMessage.value = err.message ?: "Erreur pendant l'analyse de la journée."
-            }
-
-            isAnalyzing.value = false
-            progress.value = null
-        }
+    fun cancelBackgroundAnalysis(context: Context) {
+        DayAnalysisService.cancel(context.applicationContext)
     }
 
     fun togglePlaceSelected(placeId: Long, selected: Boolean) {
@@ -206,7 +191,8 @@ class DayDetailViewModel(
     fun validateDayAndPurge(onCompleted: () -> Unit = {}) {
         viewModelScope.launch {
             repository.validateDayAndPurgePoints(dateIso)
-            infoMessage.value =
+            sessionManager.clearFinishedStatusFor(dateIso)
+            localInfoMessage.value =
                 "Journée validée ! Tous les points GPS et lieux détaillés ont été supprimés de la base."
             onCompleted()
         }
@@ -215,7 +201,8 @@ class DayDetailViewModel(
     fun resetDayToUnprocessed() {
         viewModelScope.launch {
             repository.resetDayToUnprocessed(dateIso)
-            infoMessage.value = "Journée remise à l'état non traitée."
+            sessionManager.clearFinishedStatusFor(dateIso)
+            localInfoMessage.value = "Journée remise à l'état non traitée."
         }
     }
 
@@ -223,11 +210,17 @@ class DayDetailViewModel(
         fun factory(
             dateIso: String,
             repository: DayAnalysisRepository,
-            settingsRepository: SettingsRepository
+            settingsRepository: SettingsRepository,
+            sessionManager: AnalysisSessionManager
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return DayDetailViewModel(dateIso, repository, settingsRepository) as T
+                return DayDetailViewModel(
+                    dateIso = dateIso,
+                    repository = repository,
+                    settingsRepository = settingsRepository,
+                    sessionManager = sessionManager
+                ) as T
             }
         }
     }

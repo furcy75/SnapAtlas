@@ -111,4 +111,28 @@
     <string name="cat_food_short">飲食/宿</string>
     <string name="cat_leisure">レジャー・その他</string>
     <string name="cat_leisure_short">その他</string>
+
+    <string name="notif_channel_progress_name">POI解析（実行中）</string>
+    <string name="notif_channel_progress_desc">バックグラウンド解析の進行状況を表示します。</string>
+    <string name="notif_channel_done_name">POI解析（完了）</string>
+    <string name="notif_channel_done_desc">バックグラウンド解析が完了したときに通知します。</string>
+    <string name="notif_analysis_title">SnapAtlas — %1$s を解析中</string>
+    <string name="notif_analysis_running_init">バックグラウンド解析を開始中…</string>
+    <string name="notif_analysis_done_title">SnapAtlas — 解析完了 (%1$s)</string>
+    <string name="notif_analysis_done_body">%1$d件のPOIを検出 • GPS %2$d/%3$d地点を解決。</string>
+    <string name="notif_analysis_error">解析中にエラーが発生しました。</string>
+    <string name="bg_analysis_running_hint">バックグラウンドで実行中 — 画面をオフにしても継続します。</string>
+    <string name="notif_batch_title">SnapAtlas — 自動バックグラウンド解析</string>
+    <string name="notif_batch_scanning">写真のある未処理の日を検索中…</string>
+    <string name="notif_batch_day_progress">%1$d/%2$d 日目 (%3$s)</string>
+    <string name="notif_batch_done_title">SnapAtlas — 一括解析が完了しました</string>
+    <string name="notif_batch_done_body">%1$d日分を解析 • %2$d件のPOIが選択可能です。</string>
+    <string name="notif_batch_none">写真のある日はすべて解析済みまたは完了済みです。</string>
+    <string name="batch_card_title">自動バックグラウンド解析（日ごと）</string>
+    <string name="batch_card_desc">未処理の日を1日ずつバックグラウンドで自動解析し、GPS地点ごとのPOI候補を準備します。</string>
+    <string name="batch_btn_month">今月を解析</string>
+    <string name="batch_btn_all">全ギャラリー</string>
+    <string name="batch_cancelled_summary">停止しました — %1$d日分を保存済み（%2$d件のPOI）。</string>
+    <string name="view_by_gps_point">📍 GPS地点ごと</string>
+    <string name="view_by_category">🗂️ カテゴリごと</string>
 </resources>

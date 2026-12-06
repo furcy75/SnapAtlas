@@ -30,7 +30,7 @@ class WikipediaPlacesClient(private val httpClient: OkHttpClient) {
         localityHint: String?,
         includeLeisure: Boolean
     ): List<DiscoveredPlace> = withContext(Dispatchers.IO) {
-        val clampedRadius = radiusMeters.coerceIn(50, 10000)
+        val clampedRadius = radiusMeters.coerceIn(25, 10000)
         val lang = com.geophotolooker.app.ui.util.LocaleHelper.currentApiLanguageCode()
         val apiUrl = "https://$lang.wikipedia.org/w/api.php"
         val url = String.format(
@@ -97,7 +97,7 @@ class WikipediaPlacesClient(private val httpClient: OkHttpClient) {
             ) ?: continue
 
             val distance = GeoUtils.distanceMeters(originLat, originLon, pLat, pLon).roundToInt()
-            if (distance > maxRadiusMeters + 100) continue
+            if (distance > maxRadiusMeters + 10) continue
 
             results += DiscoveredPlace(
                 externalId = "wiki:$pageId",

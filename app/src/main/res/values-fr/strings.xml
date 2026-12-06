@@ -117,4 +117,29 @@
     <string name="cat_food_short">Resto/Hôtel</string>
     <string name="cat_leisure">Loisirs &amp; Autres POI</string>
     <string name="cat_leisure_short">Autres POI</string>
+
+    <!-- Background Service Notifications -->
+    <string name="notif_channel_progress_name">Analyse des POI (en cours)</string>
+    <string name="notif_channel_progress_desc">Affiche la progression en direct pendant l\'analyse en arrière-plan.</string>
+    <string name="notif_channel_done_name">Analyse des POI (terminée)</string>
+    <string name="notif_channel_done_desc">Prévient lorsque l\'analyse d\'une journée est terminée.</string>
+    <string name="notif_analysis_title">SnapAtlas — Analyse du %1$s</string>
+    <string name="notif_analysis_running_init">Démarrage de l\'analyse en arrière-plan…</string>
+    <string name="notif_analysis_done_title">SnapAtlas — Analyse terminée (%1$s)</string>
+    <string name="notif_analysis_done_body">%1$d POI trouvé(s) • %2$d/%3$d point(s) GPS résolu(s).</string>
+    <string name="notif_analysis_error">Erreur pendant l\'analyse.</string>
+    <string name="bg_analysis_running_hint">Analyse active en arrière-plan — vous pouvez éteindre l\'écran sans coupure.</string>
+    <string name="notif_batch_title">SnapAtlas — Analyse auto en arrière-plan</string>
+    <string name="notif_batch_scanning">Recherche des journées non traitées avec photos…</string>
+    <string name="notif_batch_day_progress">Jour %1$d/%2$d (%3$s)</string>
+    <string name="notif_batch_done_title">SnapAtlas — Analyse auto terminée</string>
+    <string name="notif_batch_done_body">%1$d journée(s) analysée(s) • %2$d POI prêt(s) à sélectionner.</string>
+    <string name="notif_batch_none">Toutes les journées avec photos sont déjà analysées ou traitées.</string>
+    <string name="batch_card_title">Analyse automatique en arrière-plan (jour par jour)</string>
+    <string name="batch_card_desc">Analyse toutes les journées non traitées une par une en fond (via Photon + Wikipédia) afin que vos points GPS et POI soient prêts à cocher.</string>
+    <string name="batch_btn_month">Analyser ce mois</string>
+    <string name="batch_btn_all">Toute la galerie</string>
+    <string name="batch_cancelled_summary">Analyse arrêtée — %1$d journée(s) déjà sauvegardée(s) (%2$d POI).</string>
+    <string name="view_by_gps_point">📍 Par point GPS</string>
+    <string name="view_by_category">🗂️ Par catégorie</string>
 </resources>

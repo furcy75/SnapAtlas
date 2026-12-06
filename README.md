@@ -35,7 +35,7 @@
 
 ## Présentation
 
-**SnapAtlas** est une application Android open-source qui analyse les photos prises lors d'une journée choisie dans votre galerie, extrait leurs coordonnées GPS (EXIF), recherche **tous les points d'intérêt (POI)** autour de chaque point dans un rayon configurable (**250 m par défaut**), les classe par catégorie et génère un **rapport Google Maps** prêt pour ajouter facilement vos lieux préférés dans les favoris de votre compte Google Maps.
+**SnapAtlas** est une application Android open-source qui analyse les photos prises lors d'une journée choisie dans votre galerie (en **lecture seule**, sans aucun droit d'écriture), extrait leurs coordonnées GPS (EXIF), recherche **tous les points d'intérêt (POI)** autour de chaque point dans un rayon configurable (**50 m par défaut**) — y compris **en arrière-plan écran éteint** via un Foreground Service —, les classe par catégorie et génère un **rapport Google Maps** prêt pour ajouter facilement vos lieux préférés dans les favoris de votre compte Google Maps.
 
 Un **calendrier de suivi** permet d'identifier en un coup d'œil les journées traitées, en cours ou à faire, tout en purgeant automatiquement la base locale dès qu'une journée est validée.
 
@@ -73,10 +73,13 @@ Les APK sont générés automatiquement par **GitHub Actions** à chaque mise à
   - Nombre de **Points GPS résolus (`X / Y`)** avec panneau dépliable point par point
   - Nombre total de **POI trouvés**
 
-### 3. Sources de POI gratuites (sans clé API) + option Google Places
-- **Rayon configurable** : **250 m par défaut** (réglable de 50 m à 5 km).
-- **OpenStreetMap (Overpass multi-miroirs rapides + Nominatim)** + **Wikipédia Geosearch** (dans la langue active) : 100 % gratuit, fonctionne immédiatement sans configuration.
-- **Google Places API (New)** ou mode **Hybride (OSM + Google)** disponible en option dans les *Paramètres*.
+### 3. Sources de POI ultra-rapides (sans clé API) + option Google Places
+- **Rayon configurable** : **50 m par défaut** (réglable de 25 m à 5 km).
+- **Photon (Komoot)** + **Wikipédia Geosearch** (+ **Overpass / Nominatim** en renfort) : 100 % gratuit, réponse ~300 ms par point GPS sans clé API.
+- **Analyse automatique en arrière-plan (jour par jour, écran éteint)** : Foreground Service Android (`dataSync`) + WakeLock capable d'analyser automatiquement toutes les journées non traitées (du mois affiché ou de toute la galerie) avec notification en direct et bouton *Annuler*.
+- **Vue « Par point GPS » avec miniature photo** : visualisez la miniature de la photo prise à chaque point GPS (heure, commune, coordonnées) avec ses POI candidats juste en dessous pour cocher immédiatement le bon lieu, ou basculez en vue **« Par catégorie »**.
+- **Lecture seule stricte** : l'application demande uniquement la lecture des photos (`READ_MEDIA_IMAGES` / `READ_MEDIA_VISUAL_USER_SELECTED` / `ACCESS_MEDIA_LOCATION`) et bloque explicitement tout droit d'écriture (`WRITE_EXTERNAL_STORAGE` / `MANAGE_EXTERNAL_STORAGE` supprimés du manifeste).
+- **Google Places API (New)** ou mode **Hybride** disponible en option dans les *Paramètres*.
 
 ### 4. Classement par catégorie & sélection libre
 Tous les points d'intérêt nommés dans le rayon sont affichés et classés en 6 catégories avec recherche texte et filtres :

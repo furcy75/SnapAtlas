@@ -365,4 +365,58 @@ object PlaceCategorizer {
 
     private fun formatTagLabel(raw: String): String =
         raw.replace('_', ' ').replaceFirstChar { it.uppercase() }
+
+    /**
+     * Classifie une feature issue de Photon (Komoot), en combinant les tags OSM standards
+     * et la détection de paysages/monuments inspirée de l'ancien script Curateur Photo.
+     */
+    fun classifyPhotonFeature(
+        name: String,
+        osmKey: String?,
+        osmValue: String?,
+        includeFoodAndStay: Boolean,
+        includeLeisure: Boolean
+    ): ClassifiedPlaceType? {
+        val key = osmKey?.lowercase().orEmpty()
+        val value = osmValue?.lowercase().orEmpty()
+
+        // 1. Tenter d'abord la classification OSM standard (très précise)
+        if (key.isNotBlank() && value.isNotBlank()) {
+            val standard = classifyOsmTags(
+                tags = mapOf(key to value, "name" to name),
+                includeFoodAndStay = includeFoodAndStay,
+                includeLeisure = includeLeisure
+            )
+            if (standard != null) return standard
+        }
+
+        // 2. Compléter par mots-clés multilingues (désert, dunes, cascade, musée, monastère…)
+        val text = "${name.lowercase()} $key $value"
+        return when {
+            listOf("desert", "désert", "dune", "tatacoa").any { text.contains(it) } ->
+                ClassifiedPlaceType(PlaceCategory.HIKING_NATURE, "Désert / Dunes")
+            listOf("national_park", "nature_reserve", "parc naturel", "parque nacional").any { text.contains(it) } ->
+                ClassifiedPlaceType(PlaceCategory.HIKING_NATURE, "Parc naturel")
+            listOf("waterfall", "cascade", "cascada", "chute d'eau").any { text.contains(it) } ->
+                ClassifiedPlaceType(PlaceCategory.HIKING_NATURE, "Cascade")
+            listOf("volcano", "volcan", "volcán", "glacier").any { text.contains(it) } ->
+                ClassifiedPlaceType(PlaceCategory.HIKING_NATURE, "Relief / Volcan")
+            listOf("musée", "museum", "museo").any { text.contains(it) } ->
+                ClassifiedPlaceType(PlaceCategory.MUSEUM_CULTURE, "Musée")
+            listOf("monasterio", "monastère", "abbaye", "château", "castillo", "citadelle").any { text.contains(it) } ->
+                ClassifiedPlaceType(PlaceCategory.HERITAGE_MONUMENT, "Monument / Patrimoine")
+            includeLeisure && key !in setOf("highway", "boundary", "landuse", "railway") &&
+                value !in IGNORED_OSM_AMENITIES -> {
+                val label = when {
+                    value.isNotBlank() && value != "yes" && value != "house" && value != "roof" ->
+                        formatTagLabel(value)
+                    key.isNotBlank() && key != "building" ->
+                        formatTagLabel(key)
+                    else -> null
+                }
+                label?.let { ClassifiedPlaceType(PlaceCategory.LEISURE_OTHER, it) }
+            }
+            else -> null
+        }
+    }
 }

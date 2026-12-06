@@ -76,7 +76,7 @@ enum class SearchProviderMode(val labelFr: String, val descriptionFr: String) {
 }
 
 data class AppSettings(
-    val defaultRadiusMeters: Int = 250,
+    val defaultRadiusMeters: Int = 50,
     val clusterDistanceMeters: Int = 35,
     val providerMode: SearchProviderMode = SearchProviderMode.OSM_ONLY,
     val googlePlacesApiKey: String = "",
@@ -116,7 +116,8 @@ data class DiscoveredPlace(
     val addressOrLocality: String?,
     val googlePlaceId: String?,
     val googleMapsUrl: String,
-    val source: String
+    val source: String,
+    val gpsPointIndex: Int = 0
 )
 
 data class AnalysisProgress(

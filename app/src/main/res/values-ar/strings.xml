@@ -111,4 +111,28 @@
     <string name="cat_food_short">طعام/فندق</string>
     <string name="cat_leisure">ترفيه ومعالم أخرى</string>
     <string name="cat_leisure_short">معالم أخرى</string>
+
+    <string name="notif_channel_progress_name">تحليل المعالم (قيد التنفيذ)</string>
+    <string name="notif_channel_progress_desc">يعرض التقدم المباشر أثناء التحليل في الخلفية.</string>
+    <string name="notif_channel_done_name">تحليل المعالم (مكتمل)</string>
+    <string name="notif_channel_done_desc">يُشعرك عند انتهاء تحليل اليوم في الخلفية.</string>
+    <string name="notif_analysis_title">SnapAtlas — جارٍ تحليل %1$s</string>
+    <string name="notif_analysis_running_init">جارٍ بدء التحليل في الخلفية…</string>
+    <string name="notif_analysis_done_title">SnapAtlas — اكتمل التحليل (%1$s)</string>
+    <string name="notif_analysis_done_body">تم العثور على %1$d معلم • تم حل %2$d/%3$d نقطة GPS.</string>
+    <string name="notif_analysis_error">حدث خطأ أثناء التحليل.</string>
+    <string name="bg_analysis_running_hint">يعمل في الخلفية — يمكنك إطفاء الشاشة بأمان دون انقطاع.</string>
+    <string name="notif_batch_title">SnapAtlas — تحليل تلقائي في الخلفية</string>
+    <string name="notif_batch_scanning">جارٍ البحث عن الأيام غير المعالجة التي تحتوي على صور…</string>
+    <string name="notif_batch_day_progress">اليوم %1$d/%2$d (%3$s)</string>
+    <string name="notif_batch_done_title">SnapAtlas — اكتمل التحليل التلقائي</string>
+    <string name="notif_batch_done_body">تم تحليل %1$d يوم • %2$d معلم جاهز للاختيار.</string>
+    <string name="notif_batch_none">جميع الأيام التي تحتوي على صور تم تحليلها أو إكمالها بالفعل.</string>
+    <string name="batch_card_title">التحليل التلقائي في الخلفية (يوماً بعد يوم)</string>
+    <string name="batch_card_desc">يحلل جميع الأيام غير المعالجة يوماً بعد يوم في الخلفية لتكون نقاط GPS والمعالم جاهزة للاختيار.</string>
+    <string name="batch_btn_month">تحليل هذا الشهر</string>
+    <string name="batch_btn_all">المعرض بالكامل</string>
+    <string name="batch_cancelled_summary">تم الإيقاف — تم حفظ %1$d يوم (%2$d معلم).</string>
+    <string name="view_by_gps_point">📍 حسب نقطة GPS</string>
+    <string name="view_by_category">🗂️ حسب الفئة</string>
 </resources>
